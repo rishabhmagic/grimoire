@@ -74,7 +74,9 @@ input[type="range"] { accent-color: var(--color-accent); width: 160px; }
 .pane.dark .out { color: var(--color-side-ink); }
 .pane footer { display: flex; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-top: 1px solid var(--color-rule); }
 .pane.dark footer { border-color: var(--color-side-2); }
-.hand-1 { font-family: var(--font-hand-1); } .hand-2 { font-family: var(--font-hand-2); }
+.pane .out { font-weight: 700; }
+.pane .out.flip { transform: rotate(180deg); }
+.pane .out.empty { transform: none; font-weight: 400; }
 
 .btn { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 36px; padding: 0 var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-sm); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
 .btn:hover { background: var(--color-paper-3); }
@@ -131,27 +133,31 @@ input[type="range"] { accent-color: var(--color-accent); width: 160px; }
     <section id="fonts" data-tool="fonts" aria-labelledby="fonts-h">
       <div class="tool-head">
         <h1 id="fonts-h">Font converter</h1>
-        <p>Type once and see it in both hands. Download either one as a transparent PNG.</p>
+        <p>Type once and see it upright and upside down. Download either one as a transparent PNG.</p>
       </div>
       <label class="field">Your text
         <textarea id="text" placeholder="Type something…" spellcheck="false"></textarea>
       </label>
       <div class="controls">
-        <label>Size <input type="range" id="size" min="24" max="120" value="56"><output id="sizeOut" for="size">56px</output></label>
+        <label>Size <input type="range" id="size" min="24" max="160" value="96"><output id="sizeOut" for="size">96px</output></label>
+        <div class="seg" role="group" aria-label="Hand">
+          <button type="button" data-hand="Cryptext 25" aria-pressed="true">Bold hand</button>
+          <button type="button" data-hand="Cryptext 02" aria-pressed="false">Thin hand</button>
+        </div>
         <div class="seg" role="group" aria-label="Preview background">
           <button type="button" data-bg="light" aria-pressed="true">Light</button>
           <button type="button" data-bg="dark" aria-pressed="false">Dark</button>
         </div>
       </div>
       <div class="previews">
-        <article class="pane" data-font="Cryptext 02">
-          <header><span>Cryptext 02</span><span>Thin hand</span></header>
-          <div class="out hand-1 empty" aria-live="polite">Type something above</div>
+        <article class="pane" data-rot="0">
+          <header><span>Upright</span><span data-handname>Bold hand</span></header>
+          <div class="out empty" aria-live="polite">Type something above</div>
           <footer><button class="btn primary" type="button" data-dl disabled>Download PNG</button><button class="btn" type="button" data-copy disabled>Copy image</button></footer>
         </article>
-        <article class="pane" data-font="Cryptext 25">
-          <header><span>Cryptext 25</span><span>Bold hand</span></header>
-          <div class="out hand-2 empty" aria-live="polite">Type something above</div>
+        <article class="pane" data-rot="180">
+          <header><span>Upside down</span><span data-handname>Bold hand</span></header>
+          <div class="out flip empty" aria-live="polite">Type something above</div>
           <footer><button class="btn primary" type="button" data-dl disabled>Download PNG</button><button class="btn" type="button" data-copy disabled>Copy image</button></footer>
         </article>
       </div>
@@ -184,7 +190,7 @@ input[type="range"] { accent-color: var(--color-accent); width: 160px; }
   const panes = [...document.querySelectorAll('.pane')];
   const saved = JSON.parse(localStorage.getItem('grimoire:fonts') || '{}');
   if (saved.text) text.value = saved.text; if (saved.size) size.value = saved.size;
-  let bg = saved.bg || 'light';
+  let bg = saved.bg || 'light', hand = saved.hand || 'Cryptext 25';
 
   function paint() {
     const v = text.value, px = +size.value;
@@ -195,18 +201,21 @@ input[type="range"] { accent-color: var(--color-accent); width: 160px; }
       out.textContent = v || 'Type something above';
       out.classList.toggle('empty', !v);
       p.classList.toggle('dark', bg === 'dark');
+      out.style.fontFamily = v ? `"${hand}", cursive` : '';
+      p.querySelector('[data-handname]').textContent = hand === 'Cryptext 25' ? 'Bold hand' : 'Thin hand';
       p.querySelectorAll('button').forEach(b => { b.disabled = !v.trim(); });
     });
     document.querySelectorAll('[data-bg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bg === bg)));
-    localStorage.setItem('grimoire:fonts', JSON.stringify({ text: v, size: px, bg }));
+    document.querySelectorAll('[data-hand]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hand === hand)));
+    localStorage.setItem('grimoire:fonts', JSON.stringify({ text: v, size: px, bg, hand }));
   }
 
   // Render the text to a transparent canvas at 2x, wrapped to the preview's width.
   async function toCanvas(pane) {
-    const family = pane.dataset.font, px = +size.value * 2, ink = bg === 'dark' ? getComputedStyle(document.documentElement).getPropertyValue('--color-side-ink') : getComputedStyle(document.documentElement).getPropertyValue('--color-ink');
-    await document.fonts.load(`${px}px "${family}"`);
+    const family = hand, flip = pane.dataset.rot === '180', px = +size.value * 2, ink = bg === 'dark' ? getComputedStyle(document.documentElement).getPropertyValue('--color-side-ink') : getComputedStyle(document.documentElement).getPropertyValue('--color-ink');
+    await document.fonts.load(`bold ${px}px "${family}"`);
     const c = document.createElement('canvas'), x = c.getContext('2d');
-    x.font = `${px}px "${family}"`;
+    x.font = `bold ${px}px "${family}"`;
     const maxW = Math.max(400, pane.querySelector('.out').clientWidth * 2), lines = [];
     for (const para of text.value.split('\n')) {
       let line = '';
@@ -216,16 +225,17 @@ input[type="range"] { accent-color: var(--color-accent); width: 160px; }
     const lh = px * 1.25, pad = px * 0.3;
     c.width = Math.ceil(Math.max(...lines.map(l => x.measureText(l).width)) + pad * 2);
     c.height = Math.ceil(lines.length * lh + pad * 2);
-    x.font = `${px}px "${family}"`; x.fillStyle = ink.trim(); x.textBaseline = 'top';
+    x.font = `bold ${px}px "${family}"`; x.fillStyle = ink.trim(); x.textBaseline = 'top';
+    if (flip) { x.translate(c.width, c.height); x.rotate(Math.PI); }
     lines.forEach((l, i) => x.fillText(l, pad, pad + i * lh + px * 0.1));
     return c;
   }
-  const fileName = family => `${family.toLowerCase().replace(/\s+/g, '-')}-${text.value.trim().slice(0, 24).replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'text'}.png`;
+  const fileName = pane => `${pane.dataset.rot === '180' ? 'upside-down' : 'upright'}-${text.value.trim().slice(0, 24).replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'text'}.png`;
 
   panes.forEach(p => {
     p.querySelector('[data-dl]').addEventListener('click', async () => {
       const c = await toCanvas(p), a = document.createElement('a');
-      a.href = c.toDataURL('image/png'); a.download = fileName(p.dataset.font); a.click();
+      a.href = c.toDataURL('image/png'); a.download = fileName(p); a.click();
     });
     p.querySelector('[data-copy]').addEventListener('click', async e => {
       const b = e.currentTarget;
@@ -286,6 +296,7 @@ input[type="range"] { accent-color: var(--color-accent); width: 160px; }
   document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { sizes.has(b.dataset.d) ? sizes.delete(b.dataset.d) : sizes.add(b.dataset.d); divisors(); }));
   divisors();
   document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => { bg = b.dataset.bg; paint(); }));
+  document.querySelectorAll('[data-hand]').forEach(b => b.addEventListener('click', () => { hand = b.dataset.hand; paint(); }));
   paint();
 })();
 </script>
