@@ -1,37 +1,293 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Font Converter</title>
-  <link rel="stylesheet" href="styles.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Grimoire</title>
+<meta name="description" content="A private workbench of small tools.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232a2218'/><path d='M9 7h12a2 2 0 0 1 2 2v16H11a2 2 0 0 1-2-2z' fill='none' stroke='%23e9dcc0' stroke-width='2'/><path d='M13 12h6M13 16h6' stroke='%2350b5a6' stroke-width='2' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Grimoire · shape: app screen · a sidebar of tools, one tool open at a time · signature: the two-hand preview, one sentence written in both scripts side by side
+ * states: empty (prompt to type), full, font loading · palette: parchment, iron-gall ink, one verdigris accent */
+@font-face { font-family: "Cryptext 02"; src: url("fonts/cryptext-02.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Cryptext 25"; src: url("fonts/cryptext-25.ttf") format("truetype"); font-display: swap; }
+:root {
+  color-scheme: light;
+  --color-paper: oklch(96.5% 0.018 85); --color-paper-2: oklch(93% 0.024 82); --color-paper-3: oklch(89% 0.03 80);
+  --color-ink: oklch(24% 0.025 60); --color-ink-2: oklch(38% 0.025 60); --color-muted: oklch(50% 0.022 65);
+  --color-rule: oklch(84% 0.03 78); --color-side: oklch(23% 0.02 60); --color-side-ink: oklch(92% 0.03 85); --color-side-muted: oklch(70% 0.03 80); --color-side-2: oklch(29% 0.022 60);
+  --color-accent: oklch(52% 0.09 185); --color-accent-ink: oklch(98% 0.01 85); --color-accent-wash: oklch(91% 0.04 180); --color-focus: oklch(52% 0.09 185);
+  --font-display: "Fraunces", Georgia, serif; --font-body: "Inter Tight", system-ui, sans-serif;
+  --font-hand-1: "Cryptext 02", cursive; --font-hand-2: "Cryptext 25", cursive;
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem;
+  --radius: 10px; --radius-sm: 6px; --dur-micro: 120ms; --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; min-height: 100vh; background: var(--color-paper); color: var(--color-ink); font: 400 var(--text-md)/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+button, input, textarea, select { font: inherit; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; overflow-wrap: break-word; min-width: 0; }
+p { margin: 0; }
+
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-lg) var(--space-md); background: var(--color-side); color: var(--color-side-ink); }
+.brand { display: flex; align-items: center; gap: var(--space-sm); padding: 0 var(--space-xs); font: 600 var(--text-xl)/1 var(--font-display); color: var(--color-side-ink); text-decoration: none; }
+.side nav p { padding: 0 var(--space-xs) var(--space-xs); font-size: var(--text-sm); color: var(--color-side-muted); }
+.side ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2xs); }
+.side a.tool, .side .soon { display: flex; align-items: center; gap: var(--space-sm); min-height: 40px; padding: 0 var(--space-sm); border-radius: var(--radius-sm); color: var(--color-side-ink); text-decoration: none; font-weight: 500; }
+.side a.tool:hover { background: var(--color-side-2); }
+.side a.tool[aria-current="page"] { background: var(--color-side-2); box-shadow: inset 3px 0 0 var(--color-accent); }
+.side a.tool:focus-visible { outline-color: var(--color-side-ink); }
+.side .soon { color: var(--color-side-muted); font-weight: 400; }
+.side svg { width: 18px; height: 18px; flex: none; }
+.side .foot { margin-top: auto; padding: 0 var(--space-xs); font-size: var(--text-xs); color: var(--color-side-muted); }
+
+main { padding: var(--space-xl) clamp(16px, 4vw, 56px) var(--space-2xl); max-width: 1100px; }
+.tool-head { display: grid; gap: var(--space-xs); margin-bottom: var(--space-lg); }
+.tool-head h1 { font-size: var(--text-2xl); }
+.tool-head p { color: var(--color-ink-2); max-width: 60ch; }
+
+.field { display: grid; gap: var(--space-xs); font-weight: 500; font-size: var(--text-sm); color: var(--color-ink-2); }
+textarea { width: 100%; min-height: 96px; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius); background: var(--color-paper-2); color: var(--color-ink); resize: vertical; font-size: var(--text-lg); line-height: 1.4; }
+textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-color: transparent; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); margin: var(--space-md) 0 var(--space-lg); }
+.controls label { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); font-weight: 500; }
+input[type="range"] { accent-color: var(--color-accent); width: 160px; }
+.controls output { font-variant-numeric: tabular-nums; min-width: 4ch; color: var(--color-ink); }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--radius-sm); background: var(--color-paper-3); }
+.seg button { min-height: 32px; padding: 0 var(--space-md); border: 0; border-radius: 4px; background: transparent; color: var(--color-ink-2); cursor: pointer; font-size: var(--text-sm); font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); box-shadow: 0 1px 2px color-mix(in oklab, var(--color-ink) 15%, transparent); }
+
+.previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.pane { display: grid; grid-template-rows: auto 1fr auto; min-height: 260px; border: 1px solid var(--color-rule); border-radius: var(--radius); background: var(--color-paper); overflow: hidden; }
+.pane header { display: flex; justify-content: space-between; align-items: center; padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); }
+.pane .out { padding: var(--space-lg) var(--space-md); overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.25; color: var(--color-ink); }
+.pane .out.empty { color: var(--color-muted); }
+.pane.dark { background: var(--color-side); border-color: var(--color-side); }
+.pane.dark header { color: var(--color-side-muted); border-color: var(--color-side-2); }
+.pane.dark .out { color: var(--color-side-ink); }
+.pane footer { display: flex; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-top: 1px solid var(--color-rule); }
+.pane.dark footer { border-color: var(--color-side-2); }
+.hand-1 { font-family: var(--font-hand-1); } .hand-2 { font-family: var(--font-hand-2); }
+
+.btn { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 36px; padding: 0 var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-sm); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.btn:hover { background: var(--color-paper-3); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { background: var(--color-paper-2); color: var(--color-muted); cursor: not-allowed; transform: none; }
+.btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.btn.primary:hover { background: color-mix(in oklab, var(--color-accent) 85%, var(--color-ink)); }
+.pane.dark .btn { background: var(--color-side-2); border-color: var(--color-side-2); color: var(--color-side-ink); }
+.pane.dark .btn:disabled { color: var(--color-side-muted); }
+
+.num-in { width: 100%; min-height: 52px; padding: 0 var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-xl); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.num-in:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-color: transparent; }
+.num-in[aria-invalid="true"] { border-color: var(--color-ink); }
+.controls input[type="checkbox"] { accent-color: var(--color-accent); width: 18px; height: 18px; }
+.div-msg { color: var(--color-ink-2); margin-bottom: var(--space-md); }
+.div-msg b { color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.div-group { margin-top: var(--space-lg); }
+.div-group h2 { font: 600 var(--text-sm) var(--font-body); color: var(--color-ink-2); margin-bottom: var(--space-sm); }
+.div-group h2 span { color: var(--color-muted); font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.chips li { min-width: 48px; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); background: var(--color-paper-2); border: 1px solid var(--color-rule); text-align: center; font: 600 var(--text-md) var(--font-body); font-variant-numeric: tabular-nums; }
+.chips li.prime { background: var(--color-accent-wash); border-color: color-mix(in oklab, var(--color-accent) 35%, var(--color-paper)); }
+.factor { margin-top: var(--space-xl); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); color: var(--color-ink-2); font-size: var(--text-sm); }
+.factor b { color: var(--color-ink); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.menu-btn { display: none; }
+@media (max-width: 52rem) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: var(--space-sm) var(--space-md); gap: var(--space-sm); }
+  .side nav { flex-basis: 100%; }
+  .side nav p, .side .foot { display: none; }
+  .side ul { display: flex; overflow-x: auto; }
+  .previews { grid-template-columns: minmax(0, 1fr); }
+  main { padding-top: var(--space-lg); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+</style>
 </head>
 <body>
-  <div class="container">
-    <h1>Font Converter</h1>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="#/fonts">Grimoire</a>
+    <nav aria-label="Tools">
+      <p>Tools</p>
+      <ul>
+        <li><a class="tool" href="#/fonts"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L9 4h2l5 12M6.5 11h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Font converter</a></li>
+        <li><a class="tool" href="#/divisors"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="1.4" fill="currentColor"/><path d="M4 10h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="15.5" r="1.4" fill="currentColor"/></svg>Divisors</a></li>
+        <li><span class="soon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>More soon</span></li>
+      </ul>
+    </nav>
+    <p class="foot">Private tools. Not indexed.</p>
+  </aside>
 
-    <input
-      type="text"
-      id="inputText"
-      placeholder="Enter your text..."
-      aria-label="Input text for conversion"
-    />
+  <main id="main">
+    <section id="fonts" data-tool="fonts" aria-labelledby="fonts-h">
+      <div class="tool-head">
+        <h1 id="fonts-h">Font converter</h1>
+        <p>Type once and see it in both hands. Download either one as a transparent PNG.</p>
+      </div>
+      <label class="field">Your text
+        <textarea id="text" placeholder="Type something…" spellcheck="false"></textarea>
+      </label>
+      <div class="controls">
+        <label>Size <input type="range" id="size" min="24" max="120" value="56"><output id="sizeOut" for="size">56px</output></label>
+        <div class="seg" role="group" aria-label="Preview background">
+          <button type="button" data-bg="light" aria-pressed="true">Light</button>
+          <button type="button" data-bg="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div class="previews">
+        <article class="pane" data-font="Cryptext 02">
+          <header><span>Cryptext 02</span><span>Thin hand</span></header>
+          <div class="out hand-1 empty" aria-live="polite">Type something above</div>
+          <footer><button class="btn primary" type="button" data-dl disabled>Download PNG</button><button class="btn" type="button" data-copy disabled>Copy image</button></footer>
+        </article>
+        <article class="pane" data-font="Cryptext 25">
+          <header><span>Cryptext 25</span><span>Bold hand</span></header>
+          <div class="out hand-2 empty" aria-live="polite">Type something above</div>
+          <footer><button class="btn primary" type="button" data-dl disabled>Download PNG</button><button class="btn" type="button" data-copy disabled>Copy image</button></footer>
+        </article>
+      </div>
+    </section>
 
-    <button id="convertBtn">Convert</button>
+    <section id="divisors" data-tool="divisors" aria-labelledby="div-h" hidden>
+      <div class="tool-head">
+        <h1 id="div-h">Divisors</h1>
+        <p>Enter any whole number, as long as you like, and see every 1, 2 or 3 digit number that divides it evenly.</p>
+      </div>
+      <label class="field">Number
+        <input class="num-in" id="num" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 7429380">
+      </label>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Divisor sizes">
+          <button type="button" data-d="1" aria-pressed="true">1 digit</button>
+          <button type="button" data-d="2" aria-pressed="true">2 digits</button>
+          <button type="button" data-d="3" aria-pressed="false">3 digits</button>
+        </div>
+        <label><input type="checkbox" id="skip1" checked> Leave out 1</label>
+      </div>
+      <p class="div-msg" id="divMsg" aria-live="polite">Type a number to begin.</p>
+      <div id="divOut"></div>
+    </section>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), text = $('#text'), size = $('#size'), sizeOut = $('#sizeOut');
+  const panes = [...document.querySelectorAll('.pane')];
+  const saved = JSON.parse(localStorage.getItem('grimoire:fonts') || '{}');
+  if (saved.text) text.value = saved.text; if (saved.size) size.value = saved.size;
+  let bg = saved.bg || 'light';
 
-    <div id="outputText" class="new-font"></div>
-    <hr class="divider" />
-    <div id="outputText2" class="new-font-2"></div>
-  </div>
+  function paint() {
+    const v = text.value, px = +size.value;
+    sizeOut.textContent = px + 'px';
+    panes.forEach(p => {
+      const out = p.querySelector('.out');
+      out.style.fontSize = px + 'px';
+      out.textContent = v || 'Type something above';
+      out.classList.toggle('empty', !v);
+      p.classList.toggle('dark', bg === 'dark');
+      p.querySelectorAll('button').forEach(b => { b.disabled = !v.trim(); });
+    });
+    document.querySelectorAll('[data-bg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bg === bg)));
+    localStorage.setItem('grimoire:fonts', JSON.stringify({ text: v, size: px, bg }));
+  }
 
-  <script>
-    function convertText() {
-      const input = document.getElementById('inputText').value;
-      document.getElementById('outputText').textContent = input;
-      document.getElementById('outputText2').textContent = input;
+  // Render the text to a transparent canvas at 2x, wrapped to the preview's width.
+  async function toCanvas(pane) {
+    const family = pane.dataset.font, px = +size.value * 2, ink = bg === 'dark' ? getComputedStyle(document.documentElement).getPropertyValue('--color-side-ink') : getComputedStyle(document.documentElement).getPropertyValue('--color-ink');
+    await document.fonts.load(`${px}px "${family}"`);
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    x.font = `${px}px "${family}"`;
+    const maxW = Math.max(400, pane.querySelector('.out').clientWidth * 2), lines = [];
+    for (const para of text.value.split('\n')) {
+      let line = '';
+      for (const w of para.split(' ')) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+      lines.push(line);
     }
+    const lh = px * 1.25, pad = px * 0.3;
+    c.width = Math.ceil(Math.max(...lines.map(l => x.measureText(l).width)) + pad * 2);
+    c.height = Math.ceil(lines.length * lh + pad * 2);
+    x.font = `${px}px "${family}"`; x.fillStyle = ink.trim(); x.textBaseline = 'top';
+    lines.forEach((l, i) => x.fillText(l, pad, pad + i * lh + px * 0.1));
+    return c;
+  }
+  const fileName = family => `${family.toLowerCase().replace(/\s+/g, '-')}-${text.value.trim().slice(0, 24).replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'text'}.png`;
 
-    document.getElementById('convertBtn').addEventListener('click', convertText);
-  </script>
+  panes.forEach(p => {
+    p.querySelector('[data-dl]').addEventListener('click', async () => {
+      const c = await toCanvas(p), a = document.createElement('a');
+      a.href = c.toDataURL('image/png'); a.download = fileName(p.dataset.font); a.click();
+    });
+    p.querySelector('[data-copy]').addEventListener('click', async e => {
+      const b = e.currentTarget;
+      try { const c = await toCanvas(p); const blob = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); b.textContent = 'Copied'; }
+      catch (x) { b.textContent = 'Copy not allowed'; }
+      setTimeout(() => { b.textContent = 'Copy image'; }, 1600);
+    });
+  });
+  text.addEventListener('input', paint); size.addEventListener('input', paint);
+
+  /* ---------- router ---------- */
+  function route() {
+    const t = (location.hash.match(/^#\/(\w+)/) || [])[1];
+    const tool = document.querySelector(`[data-tool="${t}"]`) ? t : 'fonts';
+    document.querySelectorAll('[data-tool]').forEach(s => { s.hidden = s.dataset.tool !== tool; });
+    document.querySelectorAll('.side a.tool').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#/' + tool));
+    document.querySelectorAll('.side a.tool[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
+    document.title = (tool === 'divisors' ? 'Divisors' : 'Font converter') + ' · Grimoire';
+  }
+  addEventListener('hashchange', route); route();
+
+  /* ---------- divisors ---------- */
+  const num = $('#num'), msg = $('#divMsg'), out = $('#divOut'), skip1 = $('#skip1');
+  const ds = JSON.parse(localStorage.getItem('grimoire:div') || '{"d":["1","2"]}');
+  let sizes = new Set(ds.d); if (ds.n) num.value = ds.n;
+  const isPrime = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+  function factorize(N) {
+    const f = []; let n = N;
+    for (let p = 2n; p <= 1000000n && p * p <= n; p += (p === 2n ? 1n : 2n)) { let k = 0; while (n % p === 0n) { n /= p; k++; } if (k) f.push([p, k]); }
+    return { f, rest: n };
+  }
+  function divisors() {
+    document.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-pressed', String(sizes.has(b.dataset.d))));
+    const raw = num.value.replace(/[\s,_]/g, '');
+    localStorage.setItem('grimoire:div', JSON.stringify({ n: num.value, d: [...sizes] }));
+    out.innerHTML = '';
+    if (!raw) { num.removeAttribute('aria-invalid'); msg.textContent = 'Type a number to begin.'; return; }
+    if (!/^\d+$/.test(raw) || /^0+$/.test(raw)) { num.setAttribute('aria-invalid', 'true'); msg.textContent = 'Use whole numbers only, digits 0 to 9.'; return; }
+    num.removeAttribute('aria-invalid');
+    const N = BigInt(raw), groups = [['1', 1, 9], ['2', 10, 99], ['3', 100, 999]].filter(g => sizes.has(g[0]));
+    if (!groups.length) { msg.textContent = 'Pick at least one size.'; return; }
+    let total = 0;
+    for (const [d, lo, hi] of groups) {
+      const hits = [];
+      for (let k = lo; k <= hi; k++) { if (k === 1 && skip1.checked) continue; if (N % BigInt(k) === 0n) hits.push(k); }
+      total += hits.length;
+      out.insertAdjacentHTML('beforeend', `<div class="div-group"><h2>${d} digit${d === '1' ? '' : 's'} <span>(${hits.length})</span></h2>${hits.length ? `<ul class="chips">${hits.map(k => `<li class="${isPrime(k) ? 'prime' : ''}">${k}</li>`).join('')}</ul>` : '<p class="div-msg">None.</p>'}</div>`);
+    }
+    msg.innerHTML = `<b>${N.toLocaleString()}</b> has ${total} divisor${total === 1 ? '' : 's'} in the sizes you picked. Primes are tinted.`;
+    if (raw.length <= 30) {
+      const { f, rest } = factorize(N);
+      const parts = f.map(([p, k]) => k > 1 ? `${p}<sup>${k}</sup>` : `${p}`);
+      if (rest > 1n) parts.push(rest > 1000000000000n ? `${rest} (left unsplit)` : `${rest}`);
+      out.insertAdjacentHTML('beforeend', `<p class="factor">Prime factors: <b>${parts.join(' × ') || '1'}</b></p>`);
+    }
+  }
+  num.addEventListener('input', divisors); skip1.addEventListener('change', divisors);
+  document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { sizes.has(b.dataset.d) ? sizes.delete(b.dataset.d) : sizes.add(b.dataset.d); divisors(); }));
+  divisors();
+  document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => { bg = b.dataset.bg; paint(); }));
+  paint();
+})();
+</script>
 </body>
 </html>
